@@ -451,22 +451,31 @@ function printWorksheet() {
   win.document.close(); win.focus(); win.print();
 }
 async function calcImpact() {
-  const before = Number(document.getElementById('before')?.value);
-  const after = Number(document.getElementById('after')?.value);
+  const beforeRaw = document.getElementById('before')?.value ?? '';
+  const afterRaw = document.getElementById('after')?.value ?? '';
+  const before = Number(beforeRaw), after = Number(afterRaw);
   const studentId = document.getElementById('impactStudent')?.value || null;
   const interventionId = document.getElementById('impactIntervention')?.value || '';
-  if (!Number.isFinite(before) || !Number.isFinite(after) || before < 0 || after < 0 || before > 100 || after > 100) return showToast('أدخل نسبتين من 0 إلى 100.');
+  const beforeDate = document.getElementById('impactBeforeDate')?.value || '';
+  const afterDate = document.getElementById('impactAfterDate')?.value || '';
+  const evidenceTool = document.getElementById('impactEvidenceTool')?.value.trim() || '';
+  const evidenceNote = document.getElementById('impactEvidenceNote')?.value.trim() || '';
+  const plannedRaw = document.getElementById('impactSessionsPlanned')?.value || '';
+  const doneRaw = document.getElementById('impactSessionsDone')?.value || '';
+  const planned = Number(plannedRaw), done = Number(doneRaw);
+  if (beforeRaw === '' || afterRaw === '' || !Number.isFinite(before) || !Number.isFinite(after) || before < 0 || after < 0 || before > 100 || after > 100) return showToast('أدخل نسبتي القياس من 0 إلى 100.');
   if (!interventionId) return showToast('اختر التدخل الذي تقيس أثره.');
+  if (!beforeDate || !afterDate || beforeDate > afterDate) return showToast('أدخل تاريخي القياس، ويجب ألا يسبق التاريخ القبلي التاريخ البعدي.');
+  if (!evidenceTool || !evidenceNote) return showToast('أدخل أداة الدليل وملاحظة توضح ما تمت ملاحظته.');
+  if (!Number.isInteger(planned) || planned < 1 || planned > 30 || !Number.isInteger(done) || done < 1 || done > planned) return showToast('أدخل عدد الجلسات المخططة والمنفذة؛ المنفذة من 1 إلى العدد المخطط.');
   const student = students.find(s => s.student_id === studentId);
   const payload = {
     student_id:studentId, student_name:student?.name || null,
     intervention_record_id:Number(interventionId), before, after,
-    before_date:document.getElementById('impactBeforeDate')?.value || null,
-    after_date:document.getElementById('impactAfterDate')?.value || null,
-    evidence_tool:document.getElementById('impactEvidenceTool')?.value.trim() || null,
-    evidence_note:document.getElementById('impactEvidenceNote')?.value.trim() || null,
-    sessions_planned:document.getElementById('impactSessionsPlanned')?.value || null,
-    sessions_done:document.getElementById('impactSessionsDone')?.value || null,
+    before_date:beforeDate, after_date:afterDate,
+    activity_mode:document.getElementById('impactActivityMode')?.value || 'offline',
+    evidence_tool:evidenceTool, evidence_note:evidenceNote,
+    sessions_planned:planned, sessions_done:done,
     difference:Number((after-before).toFixed(1)), date:new Date().toISOString()
   };
   try {
