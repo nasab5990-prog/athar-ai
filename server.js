@@ -638,14 +638,17 @@ app.post('/api/records',recordLimiter,requireAuth,requireRole('teacher','senior_
         const analysisPayload=analysisRow.payload||{};
         const analysisStudent=String(analysisPayload.student_id||'');
         const interventionStudent=String(clean.student_id||'');
-        if(analysisStudent && interventionStudent && analysisStudent!==interventionStudent){
-          return res.status(400).json({message:'الطالب المحدد في التدخل لا يطابق الطالب المرتبط بالتحليل.'});
+        if(analysisStudent!==interventionStudent){
+          return res.status(400).json({message:'الطالب المحدد في التدخل لا يطابق نطاق الطالب في التحليل.'});
         }
-        const analysisSkill=normalizeArabic(findSkill(analysisPayload.skill||analysisPayload.result?.skill||'')?.title||analysisPayload.skill||analysisPayload.result?.skill||'');
+        const resultAnalysis=analysisPayload.result||{};
+        const analysisSkills=[analysisPayload.skill,resultAnalysis.skill,...(resultAnalysis.likelyRoots||[]).map(item=>item?.skill),...(resultAnalysis.prerequisiteEvidence||[]).map(item=>item?.skill)]
+          .map(value=>normalizeArabic(findSkill(value||'')?.title||value||'')).filter(Boolean);
         const interventionSkill=normalizeArabic(findSkill(clean.skill||'')?.title||clean.skill||'');
-        if(analysisSkill && interventionSkill && analysisSkill!==interventionSkill){
-          return res.status(400).json({message:'المهارة في التدخل لا تطابق المهارة التي تناولها التحليل.'});
+        if(interventionSkill && analysisSkills.length && !analysisSkills.includes(interventionSkill)){
+          return res.status(400).json({message:'المهارة في التدخل يجب أن تكون المهارة المحللة أو إحدى جذورها السابقة المسجلة.'});
         }
+        const analysisSkill=normalizeArabic(findSkill(analysisPayload.skill||resultAnalysis.skill||'')?.title||analysisPayload.skill||resultAnalysis.skill||'');
         const sourceAssessmentId=Number(analysisPayload.assessment_record_id)||null;
         if(sourceAssessmentId){
           const assessmentRow=(await query(
