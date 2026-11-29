@@ -407,3 +407,13 @@ test('assessment percentage is calculated from server-validated correct and tota
   assert.match(route, /clean\.total=total;\s*clean\.correct=correct;\s*clean\.pct=Math\.round\(correct\/total\*100\)/);
   assert.doesNotMatch(route, /Number\(clean\.pct\)/);
 });
+
+
+test('manual intervention captures curriculum context and clears the form after save', () => {
+  const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const intervention = app.slice(app.indexOf('async function saveIntervention()'), app.indexOf('function renderInt()'));
+  for (const id of ['intSemester','intUnit','intLesson','intLearningOutcome']) assert.match(html,new RegExp('id="'+id+'"'));
+  for (const field of ['semester','unit','lesson','learning_outcome']) assert.ok(intervention.includes(field+':'));
+  assert.match(intervention,/\['interventionStudent','intSubject','intGrade','intSection','intSemester','intUnit','intLesson','intLearningOutcome','intSkill','intGoal','intSteps','intEnrich'\]/);
+});
