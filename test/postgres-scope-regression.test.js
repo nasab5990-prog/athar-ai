@@ -477,3 +477,12 @@ test('interventions preserve their source analysis and validate same-school lear
   assert.match(route, /String\(assessmentPayload\.student_id\|\|''\)!==analysisStudent/);
   assert.match(route, /assessmentSkill!==analysisSkill/);
 });
+
+test('reports summarize saved evidence links across analysis, intervention and impact', () => {
+  const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+  const reports = app.slice(app.indexOf('function renderReports()'), app.indexOf('async function loadSchoolUsers()'));
+  assert.match(reports, /interventions\.filter\(item => Number\(item\.analysis_record_id\) > 0\)/);
+  assert.match(reports, /impacts\.filter\(item => Number\(item\.intervention_record_id\) > 0\)/);
+  assert.match(reports, /ترابط الأدلة في دورة التعلم/);
+  assert.match(reports, /ولا تعني أن التحسن ناتج عن التدخل وحده/);
+});
