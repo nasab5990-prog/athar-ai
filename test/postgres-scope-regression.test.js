@@ -445,3 +445,16 @@ test('impact intervention selection auto-matches an individual intervention stud
   assert.match(fn,/studentSelect\.value=intervention\?\.student_id \|\| ''/);
   assert.match(app,/item\.curriculum\?\.subject/);
 });
+
+test('radar can bind its analysis to a selected assessment and preserve student, subject, grade, section and skill', () => {
+  const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(html, /id="analysisAssessment" onchange="syncAnalysisAssessment\(\)"/);
+  assert.match(app, /function fillAnalysisAssessmentSelect\(\)/);
+  assert.match(app, /option\.value=String\(item\.recordId\)/);
+  assert.match(app, /function syncAnalysisAssessment\(\)/);
+  const radar = app.slice(app.indexOf('async function analyzeErrors()'), app.indexOf('async function askAssistant()'));
+  for (const field of ['assessment_record_id','sourceAssessment.subject','sourceAssessment.grade','sourceAssessment.section','student_id:studentId']) {
+    assert.ok(radar.includes(field), 'radar request must include '+field);
+  }
+});
