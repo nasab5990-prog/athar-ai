@@ -578,6 +578,10 @@ app.post('/api/records',recordLimiter,requireAuth,requireRole('teacher','senior_
           !Number.isFinite(pct) || pct<0 || pct>100 || !['class','individual'].includes(clean.assessment_scope||'class')) {
         return res.status(400).json({message:'بيانات التقويم غير مكتملة أو أن النتيجة خارج النطاق المسموح.'});
       }
+      // Derive the percentage on the server; never trust a client-supplied score.
+      clean.total=total;
+      clean.correct=correct;
+      clean.pct=Math.round(correct/total*100);
       const assessmentScope=clean.assessment_scope||'class';
       if(assessmentScope==='individual'){
         clean.student_id=safeText(clean.student_id,80);
