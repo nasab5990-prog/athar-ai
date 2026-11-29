@@ -4,6 +4,7 @@ let assessments = [];
 let interventions = [];
 let impacts = [];
 let analyses = [];
+let selectedAnalysisRecordId = null;
 let currentRole = null;
 let currentUser = null;
 let loginMode = 'otp';
@@ -365,7 +366,7 @@ function formatDate(value) {
   return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleDateString('ar-OM');
 }
 function escapeLine(value) { return esc(value).replace(/\n/g, '<br>'); }
-function renderAnalysis(analysis, destinationId) {
+function renderAnalysis(analysis, destinationId, analysisRecordId = null) {
   const el = document.getElementById(destinationId);
   if (!el) return;
   window.atharLastAnalysis = true;
@@ -375,7 +376,7 @@ function renderAnalysis(analysis, destinationId) {
   const rootsToShow = hasWeakRoots ? analysis.likelyRoots : analysis.prerequisiteEvidence;
   const rootsTitle = hasWeakRoots ? 'جذور تعثر محتملة وفق النتائج' : 'المهارات السابقة التي يُنصح بالتحقق منها';
   el.innerHTML = `<div class="card"><p><span class="badge ${analysis.targetScore !== null && analysis.targetScore < 50 ? 'danger' : 'info'}">${esc(analysis.level)}</span> <strong>${esc(displaySkillName(analysis.skill))}</strong></p><p>${esc(score + trend)}</p><h4>${rootsTitle}</h4><ul>${rootsToShow.map(item => `<li>${esc(displaySkillName(item.skill))}${item.score === null ? ' — تحتاج إلى تقويم تشخيصي' : ` — متوسط الإتقان ${item.score}%`}</li>`).join('') || '<li>لا تتوفر خريطة مهارات كافية لهذه المهارة.</li>'}</ul><h4>الأدلة</h4><ul>${analysis.evidence.map(item => `<li>${esc(item)}</li>`).join('') || '<li>لا توجد بيانات تقويم مرتبطة بالمهارة بعد.</li>'}</ul><h4>التوصيات المقترحة</h4><ol>${analysis.recommendations.map(item => `<li>${esc(item)}</li>`).join('')}</ol>${analysis.nextSkills.length ? `<p><strong>المهارات اللاحقة:</strong> ${analysis.nextSkills.map(skill => esc(displaySkillName(skill))).join('، ')}</p>` : ''}<p class="note">${esc(analysis.disclaimer)}</p><button class="btn small" type="button" data-use-analysis>نقل التوصيات إلى التدخل</button></div>`;
-  el.querySelector('[data-use-analysis]')?.addEventListener('click', () => useActivity(displaySkillName(analysis.skill), analysis.recommendations.join('\n')));
+  el.querySelector('[data-use-analysis]')?.addEventListener('click', () => useActivity(displaySkillName(analysis.skill), analysis.recommendations.join('\n'), analysisRecordId));
 }
 function fillAnalysisAssessmentSelect() {
   const select=document.getElementById('analysisAssessment');
@@ -412,7 +413,7 @@ async function analyzeErrors() {
       ...(sourceAssessment ? {assessment_record_id:Number(sourceAssessment.recordId),subject:sourceAssessment.subject,grade:sourceAssessment.grade,section:sourceAssessment.section} : {})
     }) });
     analyses.unshift({ student_id:studentId || null, skill:result.analysis.skill, result:result.analysis, date:new Date().toISOString(), recordId:result.id });
-    renderAnalysis(result.analysis, 'analysisResult'); updateCycle();
+    renderAnalysis(result.analysis, 'analysisResult', result.id); updateCycle();
     showToast('اكتمل التحليل باستخدام نتائج التقويم وخريطة المهارات.');
   } catch (error) { showToast(error.message); }
 }
@@ -423,7 +424,7 @@ async function askAssistant() {
   try {
     const result = await api('/api/analysis', { method:'POST', body:JSON.stringify({ skill:question, question, student_id:studentId }) });
     analyses.unshift({ student_id:studentId || null, skill:result.analysis.skill, result:result.analysis, date:new Date().toISOString(), recordId:result.id });
-    renderAnalysis(result.analysis, 'assistantReply'); updateCycle();
+    renderAnalysis(result.analysis, 'assistantReply', result.id); updateCycle();
     showToast('أُعد الرد بالاستناد إلى بيانات المدرسة المتاحة.');
   } catch (error) { showToast(error.message); }
 }
@@ -446,9 +447,10 @@ async function saveIntervention() {
   if (!skill || !goal || !steps) return showToast('أكمل المهارة والهدف وخطوات التدخل.');
   if (!curriculum.grade || !curriculum.section || !curriculum.subject) return showToast('أدخل المادة والصف والشعبة للتدخل.');
   try {
-    const payload = { student_id:studentId, student_name:student?.name || null, skill, goal, steps, enrichment, curriculum, activity_mode:document.getElementById('intActivityMode')?.value || 'offline', activity_duration:Number(document.getElementById('intActivityDuration')?.value || 15), status:'active', date:new Date().toISOString() };
+    const payload = { student_id:studentId, student_name:student?.name || null, skill, goal, steps, enrichment, curriculum, analysis_record_id:selectedAnalysisRecordId, activity_mode:document.getElementById('intActivityMode')?.value || 'offline', activity_duration:Number(document.getElementById('intActivityDuration')?.value || 15), status:'active', date:new Date().toISOString() };
     const result = await syncRecord('intervention', payload);
     interventions.unshift({ ...result.payload, recordId:result.id });
+    selectedAnalysisRecordId = null;
     ['interventionStudent','intSubject','intGrade','intSection','intSemester','intUnit','intLesson','intLearningOutcome','intSkill','intGoal','intSteps','intEnrich'].forEach(id => {
       const field=document.getElementById(id);
       if(field) field.value='';
@@ -548,7 +550,8 @@ function suggestPath() {
   const el = document.getElementById('pathResult');
   if (el) el.innerHTML = `<div class="card"><strong>مسار تطوير مقترح</strong><p>تحليل نتائج التقويم ← تحديد المهارات السابقة ← اختيار تدخل قصير ← قياس أثره.</p></div>`;
 }
-function useActivity(skill, steps) {
+function useActivity(skill, steps, analysisRecordId = null) {
+  selectedAnalysisRecordId = Number(analysisRecordId) > 0 ? Number(analysisRecordId) : null;
   if (document.getElementById('intSkill')) document.getElementById('intSkill').value = skill;
   if (document.getElementById('intSteps')) document.getElementById('intSteps').value = steps;
   show('intervention'); showToast('تم نقل النشاط إلى مصمم التدخلات.');
