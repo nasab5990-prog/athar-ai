@@ -436,3 +436,12 @@ test('intervention create sanitizes and bounds curriculum metadata', () => {
   }
   assert.match(route,/clean\.curriculum=curriculum/);
 });
+test('impact intervention selection auto-matches an individual intervention student', () => {
+  const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(html,/id="impactIntervention" onchange="syncImpactStudent\(\)"/);
+  const fn=app.slice(app.indexOf('function syncImpactStudent()'),app.indexOf('function fillImpactInterventions()'));
+  assert.match(fn,/interventions\.find/);
+  assert.match(fn,/studentSelect\.value=intervention\?\.student_id \|\| ''/);
+  assert.match(app,/item\.curriculum\?\.subject/);
+});
