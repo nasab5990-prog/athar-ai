@@ -428,3 +428,11 @@ test('intervention form captures practical delivery mode and duration', () => {
   assert.match(intervention,/activity_mode:document\.getElementById\('intActivityMode'\)/);
   assert.match(intervention,/activity_duration:Number\(document\.getElementById\('intActivityDuration'\)/);
 });
+test('intervention create sanitizes and bounds curriculum metadata', () => {
+  const route = section("app.post('/api/records'", "app.post('/api/records/bulk'");
+  assert.match(route,/const rawCurriculum=clean\.curriculum[\s\S]*?!Array\.isArray\(clean\.curriculum\)/);
+  for (const [field,limit] of [['grade',2],['section',30],['subject',120],['semester',40],['unit',160],['lesson',160],['learning_outcome',1000]]) {
+    assert.match(route,new RegExp(field+':safeText\\(rawCurriculum\\.'+field+','+limit+'\\)'));
+  }
+  assert.match(route,/clean\.curriculum=curriculum/);
+});
