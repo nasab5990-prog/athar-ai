@@ -437,6 +437,13 @@ function renderInt() {
   fillStudentSelects();
   fillImpactInterventions();
 }
+function syncImpactStudent() {
+  const interventionId=document.getElementById('impactIntervention')?.value || '';
+  const intervention=interventions.find(item=>String(item.recordId)===String(interventionId));
+  const studentSelect=document.getElementById('impactStudent');
+  if (!studentSelect) return;
+  studentSelect.value=intervention?.student_id || '';
+}
 function fillImpactInterventions() {
   const select = document.getElementById('impactIntervention');
   if (!select) return;
@@ -445,10 +452,12 @@ function fillImpactInterventions() {
   interventions.forEach(item => {
     const option = document.createElement('option');
     option.value = item.recordId;
-    option.textContent = `${displaySkillName(item.skill)} — ${item.student_name || 'تدخل صفي'}`;
+    const context=[item.curriculum?.subject,item.curriculum?.grade ? 'صف '+item.curriculum.grade : '',item.curriculum?.section ? 'شعبة '+item.curriculum.section : ''].filter(Boolean).join(' • ');
+    option.textContent = `${displaySkillName(item.skill)} — ${item.student_name || 'تدخل صفي'}${context ? ' • '+context : ''}`;
     select.appendChild(option);
   });
   if (previous && [...select.options].some(option => option.value === previous)) select.value = previous;
+  syncImpactStudent();
 }
 function printWorksheet() {
   const skill = document.getElementById('intSkill')?.value || '';
