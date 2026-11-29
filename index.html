@@ -257,6 +257,12 @@
     <div class="card">
       <label>الطالب (اختياري — اتركه فارغًا للتقويم الصفي)</label>
       <select id="assessmentStudent"><option value="">تقويم صفي (دون ربط بطالب)</option></select>
+      <label>المادة</label>
+      <input type="text" id="assessSubject" placeholder="مثال: تقنية المعلومات">
+      <div class="form-grid">
+        <div><label>الصف</label><input type="text" id="assessGrade" placeholder="مثال: 5"></div>
+        <div><label>الشعبة</label><input type="text" id="assessSection" placeholder="مثال: 1"></div>
+      </div>
       <label>اسم التقويم / المهارة</label>
       <input type="text" id="assessName" placeholder="أدخل اسم المهارة">
       <label>إجمالي الأسئلة أو البنود</label>
@@ -307,6 +313,12 @@
     <div class="card">
       <label>الطالب (اختياري — يربط التدخل بملف الطالب)</label>
       <select id="interventionStudent"><option value="">تدخل صفي</option></select>
+      <label>المادة</label>
+      <input type="text" id="intSubject" placeholder="مثال: تقنية المعلومات">
+      <div class="form-grid">
+        <div><label>الصف</label><input type="text" id="intGrade" placeholder="مثال: 5"></div>
+        <div><label>الشعبة</label><input type="text" id="intSection" placeholder="مثال: 1"></div>
+      </div>
       <label>المهارة / الفجوة</label>
       <input type="text" id="intSkill" placeholder="المهارة المستهدفة">
       <label>الهدف</label>
@@ -326,10 +338,22 @@
     <div class="card">
       <label>الطالب (اختياري)</label>
       <select id="impactStudent"><option value="">قياس صفي</option></select>
-      <label>النتيجة قبل التدخل (%)</label>
-      <input type="number" id="before" min="0" max="100" placeholder="0–100">
-      <label>النتيجة بعد التدخل (%)</label>
-      <input type="number" id="after" min="0" max="100" placeholder="0–100">
+      <label>التدخل المرتبط</label>
+      <select id="impactIntervention"><option value="">اختر التدخل المرتبط بقياس الأثر</option></select>
+      <div class="form-grid">
+        <div><label>النتيجة قبل التدخل (%)</label><input type="number" id="before" min="0" max="100" placeholder="0–100"></div>
+        <div><label>تاريخ القياس القبلي</label><input type="date" id="impactBeforeDate"></div>
+        <div><label>النتيجة بعد التدخل (%)</label><input type="number" id="after" min="0" max="100" placeholder="0–100"></div>
+        <div><label>تاريخ القياس البعدي</label><input type="date" id="impactAfterDate"></div>
+      </div>
+      <label>أداة / مصدر الدليل (اختياري)</label>
+      <input type="text" id="impactEvidenceTool" placeholder="مثال: بطاقة ملاحظة أو اختبار قصير">
+      <label>ملاحظة الدليل (اختياري)</label>
+      <textarea id="impactEvidenceNote" rows="2" placeholder="صف الدليل الذي يدعم نتيجة القياس"></textarea>
+      <div class="form-grid">
+        <div><label>الجلسات المخططة (اختياري)</label><input type="number" id="impactSessionsPlanned" min="1" max="30"></div>
+        <div><label>الجلسات المنفذة (اختياري)</label><input type="number" id="impactSessionsDone" min="0" max="30"></div>
+      </div>
       <button class="btn" onclick="calcImpact()">حساب الفرق</button>
       <div id="impactResult" style="margin-top:.8rem;"></div>
     </div>
