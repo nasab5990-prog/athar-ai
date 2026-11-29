@@ -458,3 +458,18 @@ test('radar can bind its analysis to a selected assessment and preserve student,
     assert.ok(radar.includes(field), 'radar request must include '+field);
   }
 });
+
+test('interventions preserve their source analysis and validate same-school learner, skill and original assessment linkage', () => {
+  const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+  const route = section("app.post('/api/records'", "app.post('/api/records/bulk'");
+  assert.match(app, /let selectedAnalysisRecordId = null/);
+  assert.match(app, /renderAnalysis\(analysis, destinationId, analysisRecordId = null\)/);
+  assert.match(app, /useActivity\(displaySkillName\(analysis\.skill\), analysis\.recommendations\.join\('\\n'\), analysisRecordId\)/);
+  assert.match(app, /analysis_record_id:selectedAnalysisRecordId/);
+  assert.match(route, /SELECT payload FROM records WHERE id=\$1 AND school_id=\$2 AND kind='analysis'/);
+  assert.match(route, /analysisStudent!==interventionStudent/);
+  assert.match(route, /analysisSkill!==interventionSkill/);
+  assert.match(route, /SELECT payload FROM records WHERE id=\$1 AND school_id=\$2 AND kind='assessment'/);
+  assert.match(route, /assessmentPayload\.student_id\|\|''\)\)!==analysisStudent/);
+  assert.match(route, /assessmentSkill!==analysisSkill/);
+});
