@@ -350,7 +350,7 @@
       <label>الطالب (اختياري)</label>
       <select id="impactStudent"><option value="">قياس صفي</option></select>
       <label>التدخل المرتبط</label>
-      <select id="impactIntervention"><option value="">اختر التدخل المرتبط بقياس الأثر</option></select>
+      <select id="impactIntervention" onchange="syncImpactStudent()"><option value="">اختر التدخل المرتبط بقياس الأثر</option></select>
       <div class="form-grid">
         <div><label>النتيجة قبل التدخل (%)</label><input type="number" id="before" min="0" max="100" placeholder="0–100"></div>
         <div><label>تاريخ القياس القبلي</label><input type="date" id="impactBeforeDate" required></div>
