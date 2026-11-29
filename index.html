@@ -280,6 +280,8 @@
     <div class="card">
       <h3>تحليل أنماط الأخطاء</h3>
       <label>الملاحظة الصفية / نوع الخطأ</label>
+      <label>التقويم المصدر (اختياري لربط التحليل بنتيجة محددة)</label>
+      <select id="analysisAssessment" onchange="syncAnalysisAssessment()"><option value="">تحليل وفق أحدث النتائج المتاحة</option></select>
       <label>المهارة المستهدفة</label>
       <input id="analysisSkill" type="text" placeholder="مثال: تمثيل الكسور أو الفهم المقروء">
       <label>الطالب (اختياري لتحليل فردي)</label>
