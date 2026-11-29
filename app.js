@@ -127,7 +127,7 @@ async function restoreSession() {
 }
 async function logout() {
   try { await api('/api/auth/logout', { method:'POST' }); } catch { /* Session may already have expired. */ }
-  currentUser = null; currentRole = null; linkedStudentIds = [];
+  currentUser = null; currentRole = null; linkedStudentIds = []; selectedAnalysisRecordId = null;
   const demoNotice = document.getElementById('demoEnvironmentBanner'); if (demoNotice) demoNotice.hidden = true;
   students = []; assessments = []; interventions = []; impacts = []; analyses = [];
   document.getElementById('loginCode') && (document.getElementById('loginCode').value = '');
