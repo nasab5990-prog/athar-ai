@@ -315,3 +315,23 @@ test('impact evidence fields remain optional for saving but are required for doc
   }
   assert.match(documented, /LPAD\(r\.payload->>'sessions_done',2,'0'\) <= LPAD\(r\.payload->>'sessions_planned',2,'0'\)/);
 });
+
+
+test('supervisor has a dedicated read-only dashboard and only school summaries and recommendation reads', () => {
+  const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(app, /supervisor:\s*\['supervisorView','guide','privacy','about'\]/);
+  assert.match(app, /api\('\/api\/supervisor\/schools'\)/);
+  assert.match(app, /api\('\/api\/supervisor\/recommendations'\)/);
+  const dashboard = app.slice(app.indexOf('async function renderSupervisorDashboard()'), app.indexOf('function renderPrincipalView()'));
+  assert.doesNotMatch(dashboard, /method\s*:\s*['"](?:POST|PUT|PATCH|DELETE)['"]/);
+  assert.match(html, /<section id="supervisorView"/);
+  assert.match(html, /data-section="supervisorView"/);
+});
+
+test('supervisor is selectable only as a demo persona and the dashboard is auto-opened after login', () => {
+  const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(html, /<option value="supervisor">المشرف التربوي التجريبي<\/option>/);
+  assert.match(app, /if \(currentRole === 'supervisor'\) show\('supervisorView'\)/);
+});
