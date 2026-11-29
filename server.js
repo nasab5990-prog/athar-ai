@@ -628,10 +628,13 @@ app.post('/api/records',recordLimiter,requireAuth,requireRole('teacher','senior_
       }
       if(analysisRecordId){
         const analysisRow=(await query(
-          "SELECT payload FROM records WHERE id=$1 AND school_id=$2 AND kind='analysis'",
+          "SELECT owner_id,payload FROM records WHERE id=$1 AND school_id=$2 AND kind='analysis'",
           [analysisRecordId,req.user.school_id]
         )).rows[0];
         if(!analysisRow)return res.status(400).json({message:'التحليل المرتبط غير موجود في مدرستك.'});
+        if(req.user.role==='teacher' && String(analysisRow.owner_id)!==String(req.user.id)){
+          return res.status(403).json({message:'يمكنك ربط التدخل بتحليلاتك المحفوظة فقط.'});
+        }
         const analysisPayload=analysisRow.payload||{};
         const analysisStudent=String(analysisPayload.student_id||'');
         const interventionStudent=String(clean.student_id||'');
