@@ -342,7 +342,7 @@ test('supervisor dashboard is read-only except for sending recommendations', () 
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const dashboard = app.slice(app.indexOf('async function renderSupervisorDashboard()'), app.indexOf('async function createSupervisorRecommendation()'));
   assert.match(app, /supervisor:\s*\['supervisorView','guide','privacy','about'\]/);
-  assert.ok(app.includes("await api('/api/supervisor/schools')"));
+  assert.ok(dashboard.includes("api('/api/supervisor/schools')"));
   assert.ok(app.includes("await api('/api/supervisor/recommendations')"));
   assert.doesNotMatch(dashboard, /method\s*:\s*['"](?:POST|PUT|PATCH|DELETE)['"]/);
   assert.ok(app.includes("await api('/api/supervisor/recommendations', {"));
