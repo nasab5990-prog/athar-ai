@@ -572,10 +572,10 @@ app.post('/api/records',recordLimiter,requireAuth,requireRole('teacher','senior_
     if (await studentExistsInSchool(clean.student_id,req.user.school_id)) return res.status(409).json({message:'معرّف الطالب مستخدم بالفعل في المدرسة.'});
   } else {
     if (kind==='assessment') {
-      const total=Number(clean.total), correct=Number(clean.correct), pct=Number(clean.pct);
+      const total=Number(clean.total), correct=Number(clean.correct);
       if (!safeText(clean.skill||clean.name,180) || !safeText(clean.subject,120) || !safeText(clean.grade,2) || !safeText(clean.section,30) ||
           !Number.isFinite(total) || total<1 || total>100 || !Number.isFinite(correct) || correct<0 || correct>total ||
-          !Number.isFinite(pct) || pct<0 || pct>100 || !['class','individual'].includes(clean.assessment_scope||'class')) {
+          !['class','individual'].includes(clean.assessment_scope||'class')) {
         return res.status(400).json({message:'بيانات التقويم غير مكتملة أو أن النتيجة خارج النطاق المسموح.'});
       }
       // Derive the percentage on the server; never trust a client-supplied score.
