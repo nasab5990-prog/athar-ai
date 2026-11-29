@@ -416,6 +416,8 @@ test('manual intervention captures curriculum context and clears the form after 
   for (const id of ['intSemester','intUnit','intLesson','intLearningOutcome']) assert.match(html,new RegExp('id="'+id+'"'));
   for (const field of ['semester','unit','lesson','learning_outcome']) assert.ok(intervention.includes(field+':'));
   assert.match(intervention,/\['interventionStudent','intSubject','intGrade','intSection','intSemester','intUnit','intLesson','intLearningOutcome','intSkill','intGoal','intSteps','intEnrich'\]/);
+  assert.match(intervention,/intActivityMode'\)\.value='offline'/);
+  assert.match(intervention,/intActivityDuration'\)\.value='15'/);
 });
 
 test('intervention form captures practical delivery mode and duration', () => {
