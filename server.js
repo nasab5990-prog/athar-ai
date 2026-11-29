@@ -621,6 +621,48 @@ app.post('/api/records',recordLimiter,requireAuth,requireRole('teacher','senior_
       if (!safeText(clean.skill,180) || !safeText(clean.goal,2000) || !safeText(clean.steps,5000)) {
         return res.status(400).json({message:'المهارة والهدف وخطوات التدخل مطلوبة.'});
       }
+      const analysisRecordId=Number(clean.analysis_record_id)||null;
+      if(clean.analysis_record_id!==undefined && clean.analysis_record_id!==null && clean.analysis_record_id!=='' &&
+         (!Number.isSafeInteger(analysisRecordId)||analysisRecordId<1)) {
+        return res.status(400).json({message:'معرّف التحليل المرتبط غير صالح.'});
+      }
+      if(analysisRecordId){
+        const analysisRow=(await query(
+          "SELECT payload FROM records WHERE id=$1 AND school_id=$2 AND kind='analysis'",
+          [analysisRecordId,req.user.school_id]
+        )).rows[0];
+        if(!analysisRow)return res.status(400).json({message:'التحليل المرتبط غير موجود في مدرستك.'});
+        const analysisPayload=analysisRow.payload||{};
+        const analysisStudent=String(analysisPayload.student_id||'');
+        const interventionStudent=String(clean.student_id||'');
+        if(analysisStudent && interventionStudent && analysisStudent!==interventionStudent){
+          return res.status(400).json({message:'الطالب المحدد في التدخل لا يطابق الطالب المرتبط بالتحليل.'});
+        }
+        const analysisSkill=normalizeArabic(findSkill(analysisPayload.skill||analysisPayload.result?.skill||'')?.title||analysisPayload.skill||analysisPayload.result?.skill||'');
+        const interventionSkill=normalizeArabic(findSkill(clean.skill||'')?.title||clean.skill||'');
+        if(analysisSkill && interventionSkill && analysisSkill!==interventionSkill){
+          return res.status(400).json({message:'المهارة في التدخل لا تطابق المهارة التي تناولها التحليل.'});
+        }
+        const sourceAssessmentId=Number(analysisPayload.assessment_record_id)||null;
+        if(sourceAssessmentId){
+          const assessmentRow=(await query(
+            "SELECT payload FROM records WHERE id=$1 AND school_id=$2 AND kind='assessment'",
+            [sourceAssessmentId,req.user.school_id]
+          )).rows[0];
+          if(!assessmentRow)return res.status(400).json({message:'التقويم الأصلي للتحليل لم يعد متاحًا في المدرسة.'});
+          const assessmentPayload=assessmentRow.payload||{};
+          if(String(assessmentPayload.student_id||'')!==analysisStudent){
+            return res.status(400).json({message:'مصدر التحليل لا يطابق الطالب المسجل في التقويم الأصلي.'});
+          }
+          const assessmentSkill=normalizeArabic(findSkill(assessmentPayload.skill||assessmentPayload.name||'')?.title||assessmentPayload.skill||assessmentPayload.name||'');
+          if(assessmentSkill && analysisSkill && assessmentSkill!==analysisSkill){
+            return res.status(400).json({message:'مهارة التقويم الأصلي لا تطابق مهارة التحليل.'});
+          }
+        }
+        clean.analysis_record_id=analysisRecordId;
+      } else {
+        clean.analysis_record_id=null;
+      }
       let assignedGrade=curriculum.grade, assignedSection=curriculum.section;
       if (clean.student_id) {
         const studentRow=(await query(
