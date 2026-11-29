@@ -457,7 +457,7 @@ async function saveIntervention() {
     });
     document.getElementById('intActivityMode').value='offline';
     document.getElementById('intActivityDuration').value='15';
-    renderInt(); updateDashboard(); updateCycle(); updateAlerts();
+    renderInt(); updateDashboard(); updateCycle(); updateAlerts(); renderReports();
     showToast('تم حفظ التدخل وربطه ببيانات المنهج المتاحة.');
   } catch (error) { showToast(error.message); }
 }
@@ -532,7 +532,7 @@ async function calcImpact() {
     impacts.unshift({ ...result.payload, recordId:result.id });
     const el = document.getElementById('impactResult');
     if (el) el.innerHTML = `<div class="card"><strong>الفرق: ${payload.difference > 0 ? '+' : ''}${payload.difference} نقطة مئوية</strong><p>${esc(student?.name || 'تقويم صفي')}</p><span class="badge ${payload.difference > 0 ? 'success' : 'warning'}">${payload.difference > 0 ? 'تحسن مسجل' : payload.difference === 0 ? 'لا تغير' : 'انخفاض يحتاج مراجعة'}</span></div>`;
-    updateDashboard(); updateCycle(); updateAlerts(); showToast('تم حفظ قياس الأثر مركزيًا.');
+    updateDashboard(); updateCycle(); updateAlerts(); renderReports(); showToast('تم حفظ قياس الأثر مركزيًا.');
   } catch (error) { showToast(error.message); }
 }
 function applyAccess() {
