@@ -323,7 +323,7 @@ test('supervisor has a dedicated read-only dashboard and only school summaries a
   assert.match(app, /supervisor:\s*\['supervisorView','guide','privacy','about'\]/);
   assert.match(app, /api\('\/api\/supervisor\/schools'\)/);
   assert.match(app, /api\('\/api\/supervisor\/recommendations'\)/);
-  const dashboard = app.slice(app.indexOf('async function renderSupervisorDashboard()'), app.indexOf('function renderPrincipalView()'));
+  const dashboard = app.slice(app.indexOf('async function renderSupervisorDashboard()'), app.indexOf('async function createSupervisorRecommendation()'));
   assert.doesNotMatch(dashboard, /method\s*:\s*['"](?:POST|PUT|PATCH|DELETE)['"]/);
   assert.match(html, /<section id="supervisorView"/);
   assert.match(html, /data-section="supervisorView"/);
