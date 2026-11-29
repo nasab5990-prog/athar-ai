@@ -100,6 +100,7 @@ async function acceptLogin(user) {
   applyRoleUI();
   try { await loadRecords(); }
   catch (error) { showToast(`تم الدخول، لكن تعذّر تحميل السجلات: ${error.message}`); }
+  if (currentRole === 'supervisor') show('supervisorView');
   showToast(`مرحبًا ${user.name || user.email} — ${getRoleName(currentRole)}`);
 }
 async function restoreSession() {
@@ -121,6 +122,7 @@ async function restoreSession() {
   applyRoleUI();
   try { await loadRecords(); }
   catch (error) { showToast(`تعذّر تحميل السجلات: ${error.message}`); }
+  if (currentRole === 'supervisor') show('supervisorView');
 }
 async function logout() {
   try { await api('/api/auth/logout', { method:'POST' }); } catch { /* Session may already have expired. */ }
@@ -171,7 +173,8 @@ const roleSections = {
   senior_teacher: ['dashboard','students','assessment','radar','assistant','intervention','activities','impact','reports','principalView','inclusive','lowresource','privacy','teacherdev','curriculum','guide','about'],
   principal: ['dashboard','students','assessment','radar','assistant','intervention','activities','impact','reports','principalView','roles','inclusive','lowresource','privacy','teacherdev','curriculum','guide','about'],
   parent: ['dashboard','studentProgress','guide','privacy','about'],
-  student: ['dashboard','studentProgress','guide','privacy','about']
+  student: ['dashboard','studentProgress','guide','privacy','about'],
+  supervisor: ['supervisorView','guide','privacy','about']
 };
 function canOpenSection(id) { return (roleSections[currentRole] || []).includes(id); }
 function show(id) {
@@ -191,6 +194,7 @@ function show(id) {
   if (id === 'principalView') renderPrincipalView();
   if (id === 'roles' && currentRole === 'principal') loadSchoolUsers();
   if (id === 'reports') renderReports();
+  if (id === 'supervisorView' && currentRole === 'supervisor') renderSupervisorDashboard();
 }
 document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('.sidebar a[data-section]').forEach(link => link.addEventListener('click', event => {
@@ -216,7 +220,7 @@ function togglePresentation() {
   showToast(document.body.classList.contains('presentation') ? 'وضع العرض مفعّل' : 'وضع العرض متوقف');
 }
 function getRoleName(role) {
-  return ({ teacher:'المعلم', senior_teacher:'المعلم الأول', principal:'المدير', parent:'ولي الأمر', student:'الطالب' })[role] || 'مستخدم';
+  return ({ teacher:'المعلم', senior_teacher:'المعلم الأول', principal:'المدير', supervisor:'المشرف التربوي', parent:'ولي الأمر', student:'الطالب' })[role] || 'مستخدم';
 }
 function applyRoleUI() {
   const allowed = roleSections[currentRole] || [];
@@ -228,7 +232,7 @@ function applyRoleUI() {
     group.style.display = visible ? '' : 'none';
   });
   const roleInfo = document.getElementById('roleInfo');
-  if (roleInfo) roleInfo.innerHTML = `<div class="card"><strong>${esc(getRoleName(currentRole))}</strong><p>${esc(({ teacher:'إدارة طلبة الفصول والتقويمات والتدخلات المسندة إليك.', senior_teacher:'متابعة سجلات المدرسة والتدخلات ومؤشرات الصفوف.', principal:'إدارة حسابات المدرسة ومتابعة المؤشرات والسجلات.', parent:'متابعة الأبناء المرتبطين بحسابك فقط.', student:'متابعة تقدمك ونتائجك الفردية فقط.' })[currentRole] || '')}</p></div>`;
+  if (roleInfo) roleInfo.innerHTML = `<div class="card"><strong>${esc(getRoleName(currentRole))}</strong><p>${esc(({ teacher:'إدارة طلبة الفصول والتقويمات والتدخلات المسندة إليك.', senior_teacher:'متابعة سجلات المدرسة والتدخلات ومؤشرات الصفوف.', principal:'إدارة حسابات المدرسة ومتابعة المؤشرات والسجلات.', parent:'متابعة الأبناء المرتبطين بحسابك فقط.', student:'متابعة تقدمك ونتائجك الفردية فقط.', supervisor:'الاطلاع على مؤشرات المدارس المسندة والتقارير وإرسال توصية للمدير دون تعديل السجلات.' })[currentRole] || '')}</p></div>`;
   const accountAdmin = document.getElementById('accountAdmin');
   if (accountAdmin) accountAdmin.hidden = currentRole !== 'principal';
   document.getElementById('currentUserLabel') && (document.getElementById('currentUserLabel').textContent = `${currentUser?.name || ''} • ${getRoleName(currentRole)}`);
@@ -520,6 +524,56 @@ function renderStudentProgress() {
   const impactRows = impacts.filter(i => i.student_id === student.student_id);
   el.innerHTML = `<div class="card"><h3>${esc(student.name)}</h3><p>${esc(student.grade || '')} • شعبة ${esc(student.section || '')}</p></div>${[...latest.values()].map(a => `<div class="card" style="margin-top:.7rem"><strong>${esc(displaySkillName(a.skill || a.name))}</strong><div class="progress"><div class="progress-bar" style="width:${Math.max(0,Math.min(100,Number(a.pct)||0))}%"></div></div><p>نسبة الإتقان المسجلة: ${Number(a.pct)}%</p></div>`).join('') || '<p class="note">لا توجد تقويمات فردية مرتبطة بهذا الطالب بعد.</p>'}<div class="card" style="margin-top:.7rem"><h3>توصيات وتدخلات المعلم</h3>${interventionRows.map(i => `<p><strong>${esc(displaySkillName(i.skill))}</strong><br>${esc(i.goal || '')}<br><span class="note">${esc(i.steps || '')}</span></p>`).join('') || '<p>لا توجد تدخلات مسجلة لهذا الطالب.</p>'}</div><div class="card" style="margin-top:.7rem"><h3>قياس الأثر</h3>${impactRows.map(i => `<p>${Number(i.before)}% ← ${Number(i.after)}% (${Number(i.difference)>0?'+':''}${Number(i.difference)} نقطة)</p>`).join('') || '<p>لا توجد قياسات أثر مسجلة لهذا الطالب.</p>'}</div>`;
 }
+async function renderSupervisorDashboard() {
+  const el = document.getElementById('supervisorDashboard');
+  if (!el || currentRole !== 'supervisor') return;
+  el.innerHTML = '<p class="note">جارٍ تحميل مؤشرات المدارس المسندة…</p>';
+  try {
+    const [schoolResult, recommendationResult] = await Promise.all([
+      api('/api/supervisor/schools'),
+      api('/api/supervisor/recommendations')
+    ]);
+    const schools = schoolResult.schools || [];
+    const recommendations = recommendationResult.recommendations || [];
+    const totals = schools.reduce((sum, school) => ({
+      students: sum.students + Number(school.students || 0),
+      assessments: sum.assessments + Number(school.assessments || 0),
+      interventions: sum.interventions + Number(school.interventions || 0),
+      completed: sum.completed + Number(school.completed_interventions || 0),
+      impacts: sum.impacts + Number(school.impacts || 0),
+      documented: sum.documented + Number(school.documented_impacts || 0)
+    }), { students:0, assessments:0, interventions:0, completed:0, impacts:0, documented:0 });
+    const statusNames = { pending:'لم تبدأ', in_progress:'قيد التنفيذ', completed:'مكتملة' };
+    const cards = schools.length ? schools.map(school => `
+      <article class="card">
+        <h3>${esc(school.school_name || school.school_id)}</h3>
+        <p class="note">الطلبة: ${Number(school.students || 0)} · التقويمات: ${Number(school.assessments || 0)}</p>
+        <p>التدخلات: ${Number(school.completed_interventions || 0)} مكتملة من ${Number(school.interventions || 0)}</p>
+        <p>قياسات الأثر: ${Number(school.impacts || 0)} · الموثق منها: ${Number(school.documented_impacts || 0)}</p>
+        <p class="note">آخر نشاط: ${school.last_activity ? esc(new Date(school.last_activity).toLocaleDateString('ar-OM')) : 'لا يوجد نشاط مسجل'}</p>
+      </article>`).join('') : '<p class="note">لا توجد مدارس مسندة إلى حساب الإشراف.</p>';
+    const notes = recommendations.length ? recommendations.map(item => `
+      <article class="card">
+        <strong>${esc(item.school_name || item.school_id)} · ${esc(item.area)}</strong>
+        <p>${esc(item.body)}</p>
+        <p class="note">الأولوية: ${esc(({low:'منخفضة',medium:'متوسطة',high:'عالية'})[item.priority] || item.priority || '—')} · حالة متابعة المدير: ${esc(statusNames[item.status] || 'غير محددة')}</p>
+        ${item.principal_response ? `<p class="note">رد المدير: ${esc(item.principal_response)}</p>` : ''}
+      </article>`).join('') : '<p class="note">لا توجد توصيات إشرافية مسجلة حتى الآن.</p>';
+    el.innerHTML = `
+      <div class="cards">
+        <div class="card"><strong>${totals.students}</strong><p>الطلبة</p></div>
+        <div class="card"><strong>${totals.assessments}</strong><p>التقويمات</p></div>
+        <div class="card"><strong>${totals.completed} / ${totals.interventions}</strong><p>التدخلات المكتملة</p></div>
+        <div class="card"><strong>${totals.documented} / ${totals.impacts}</strong><p>قياسات الأثر الموثقة</p></div>
+      </div>
+      <h2>المدارس المسندة إليك</h2><div class="cards">${cards}</div>
+      <h2>التوصيات ومتابعة المدير</h2><div class="cards">${notes}</div>
+      <p class="note">صلاحية المشرف: عرض المؤشرات والتقارير وإرسال التوصيات فقط. لا يمكن تعديل سجلات الطلبة أو التدخلات أو حسابات المدرسة.</p>`;
+  } catch (error) {
+    el.innerHTML = `<p class="note">تعذر تحميل لوحة الإشراف: ${esc(error.message)}</p>`;
+  }
+}
+
 function renderPrincipalView() {
   const el = document.getElementById('principalData');
   if (!el) return;

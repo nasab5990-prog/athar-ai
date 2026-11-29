@@ -49,6 +49,7 @@
     <div class="menu-items">
       <a href="#" data-section="dashboard" class="active">لوحة القيادة</a>
       <a href="#" data-section="reports">التقارير</a>
+      <a href="#" data-section="supervisorView">لوحة الإشراف</a>
       <a href="#" data-section="principalView">متابعة الصفوف</a>
     </div>
   </div>
@@ -340,6 +341,13 @@
       <div id="reportSummary" class="note">تُعرض هنا الأرقام المستخرجة من سجلات الخادم.</div>
       <button class="btn" onclick="window.print()">طباعة التقرير الحالي</button>
     </div>
+  </section>
+
+  <section id="supervisorView" class="section">
+    <h1>لوحة الإشراف التربوي</h1>
+    <p class="subtitle">مؤشرات مجمعة للمدارس المسندة إليك، دون عرض سجلات الطلبة الفردية.</p>
+    <div id="supervisorDashboard"></div>
+    <button class="btn outline" onclick="renderSupervisorDashboard()">تحديث المؤشرات</button>
   </section>
 
   <section id="curriculum" class="section">
