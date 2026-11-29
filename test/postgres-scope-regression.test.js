@@ -356,3 +356,16 @@ test('supervisor demo persona is selectable and dashboard opens after login', ()
   assert.match(html, /<option value="supervisor">المشرف التربوي التجريبي<\/option>/);
   assert.match(app, /if \(currentRole === 'supervisor'\) show\('supervisorView'\)/);
 });
+
+
+test('principal can view and respond to supervisor recommendations for own school only', () => {
+  const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(app, /principal:\s*\[[^\]]*'principalView'/);
+  assert.match(app, /api\('\/api\/principal\/recommendations'\)/);
+  assert.match(app, /api\(\`\/api\/principal\/recommendations\/\$\{Number\(id\)\}\`/);
+  assert.match(html, /id="principalRecommendations"/);
+  const route = section("app.put('/api/principal/recommendations/:id'", "app.post('/api/records'");
+  assert.match(route, /requireRole\('principal'\)/);
+  assert.match(route, /WHERE id=\$4 AND school_id=\$5/);
+});
