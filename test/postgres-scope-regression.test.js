@@ -486,3 +486,11 @@ test('reports summarize saved evidence links across analysis, intervention and i
   assert.match(reports, /ترابط الأدلة في دورة التعلم/);
   assert.match(reports, /ولا تعني أن التحسن ناتج عن التدخل وحده/);
 });
+
+test('evidence report refreshes immediately after intervention and impact saves', () => {
+  const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+  const intervention = app.slice(app.indexOf('async function saveIntervention()'), app.indexOf('function renderInt()'));
+  const impact = app.slice(app.indexOf('async function calcImpact()'), app.indexOf('function applyAccess()'));
+  assert.match(intervention, /updateAlerts\(\); renderReports\(\)/);
+  assert.match(impact, /updateAlerts\(\); renderReports\(\)/);
+});
