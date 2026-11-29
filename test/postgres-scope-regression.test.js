@@ -369,3 +369,24 @@ test('principal can view and respond to supervisor recommendations for own schoo
   assert.match(route, /requireRole\('principal'\)/);
   assert.match(route, /WHERE id=\$4 AND school_id=\$5/);
 });
+
+
+test('assessment, intervention, and impact forms submit all server-required linkage and curriculum fields', () => {
+  const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const assessment = app.slice(app.indexOf('async function saveAssessment()'), app.indexOf('function renderAssess()'));
+  const intervention = app.slice(app.indexOf('async function saveIntervention()'), app.indexOf('function renderInt()'));
+  const impact = app.slice(app.indexOf('async function calcImpact()'), app.indexOf('function applyAccess()'));
+  for (const field of ['assessSubject','assessGrade','assessSection','assessment_scope']) assert.ok(assessment.includes(field) || html.includes('id="'+field+'"'), 'assessment field missing: '+field);
+  for (const field of ['intSubject','intGrade','intSection','curriculum']) assert.ok(intervention.includes(field) || html.includes('id="'+field+'"'), 'intervention field missing: '+field);
+  for (const field of ['impactIntervention','intervention_record_id','before_date','after_date','evidence_tool','evidence_note','sessions_planned','sessions_done']) assert.ok(impact.includes(field) || html.includes('id="'+field+'"'), 'impact field missing: '+field);
+  assert.match(html, /id="impactIntervention"/);
+});
+
+test('print stylesheet prints only the active page on a light A4 sheet with rights footer', () => {
+  const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8');
+  assert.match(css, /@page\s*\{size:A4/);
+  assert.match(css, /\.section\{display:none!important/);
+  assert.match(css, /\.section\.active\{display:block!important/);
+  assert.match(css, /حقوق التصميم والتطوير/);
+});
