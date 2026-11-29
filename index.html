@@ -342,17 +342,19 @@
       <select id="impactIntervention"><option value="">اختر التدخل المرتبط بقياس الأثر</option></select>
       <div class="form-grid">
         <div><label>النتيجة قبل التدخل (%)</label><input type="number" id="before" min="0" max="100" placeholder="0–100"></div>
-        <div><label>تاريخ القياس القبلي</label><input type="date" id="impactBeforeDate"></div>
+        <div><label>تاريخ القياس القبلي</label><input type="date" id="impactBeforeDate" required></div>
         <div><label>النتيجة بعد التدخل (%)</label><input type="number" id="after" min="0" max="100" placeholder="0–100"></div>
-        <div><label>تاريخ القياس البعدي</label><input type="date" id="impactAfterDate"></div>
+        <div><label>تاريخ القياس البعدي</label><input type="date" id="impactAfterDate" required></div>
       </div>
-      <label>أداة / مصدر الدليل (اختياري)</label>
-      <input type="text" id="impactEvidenceTool" placeholder="مثال: بطاقة ملاحظة أو اختبار قصير">
-      <label>ملاحظة الدليل (اختياري)</label>
-      <textarea id="impactEvidenceNote" rows="2" placeholder="صف الدليل الذي يدعم نتيجة القياس"></textarea>
+      <label>طريقة تنفيذ التدخل</label>
+      <select id="impactActivityMode"><option value="offline">دون اتصال</option><option value="shared">جهاز/شاشة مشتركة</option><option value="online">عبر الإنترنت</option></select>
+      <label>أداة / مصدر الدليل</label>
+      <input type="text" id="impactEvidenceTool" maxlength="180" placeholder="مثال: بطاقة ملاحظة أو اختبار قصير" required>
+      <label>ملاحظة الدليل</label>
+      <textarea id="impactEvidenceNote" rows="2" maxlength="2000" placeholder="صف الدليل الذي يدعم نتيجة القياس" required></textarea>
       <div class="form-grid">
-        <div><label>الجلسات المخططة (اختياري)</label><input type="number" id="impactSessionsPlanned" min="1" max="30"></div>
-        <div><label>الجلسات المنفذة (اختياري)</label><input type="number" id="impactSessionsDone" min="0" max="30"></div>
+        <div><label>الجلسات المخططة</label><input type="number" id="impactSessionsPlanned" min="1" max="30" required></div>
+        <div><label>الجلسات المنفذة</label><input type="number" id="impactSessionsDone" min="1" max="30" required></div>
       </div>
       <button class="btn" onclick="calcImpact()">حساب الفرق</button>
       <div id="impactResult" style="margin-top:.8rem;"></div>
