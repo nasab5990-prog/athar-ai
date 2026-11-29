@@ -409,7 +409,10 @@ async function saveIntervention() {
     grade: student?.grade || document.getElementById('intGrade')?.value.trim() || '',
     section: student?.section || document.getElementById('intSection')?.value.trim() || '',
     subject: document.getElementById('intSubject')?.value.trim() || '',
-    semester: '', unit: '', lesson: '', learning_outcome: ''
+    semester: document.getElementById('intSemester')?.value.trim() || '',
+    unit: document.getElementById('intUnit')?.value.trim() || '',
+    lesson: document.getElementById('intLesson')?.value.trim() || '',
+    learning_outcome: document.getElementById('intLearningOutcome')?.value.trim() || ''
   };
   if (!skill || !goal || !steps) return showToast('أكمل المهارة والهدف وخطوات التدخل.');
   if (!curriculum.grade || !curriculum.section || !curriculum.subject) return showToast('أدخل المادة والصف والشعبة للتدخل.');
@@ -417,8 +420,12 @@ async function saveIntervention() {
     const payload = { student_id:studentId, student_name:student?.name || null, skill, goal, steps, enrichment, curriculum, activity_mode:'offline', activity_duration:15, status:'active', date:new Date().toISOString() };
     const result = await syncRecord('intervention', payload);
     interventions.unshift({ ...result.payload, recordId:result.id });
+    ['interventionStudent','intSubject','intGrade','intSection','intSemester','intUnit','intLesson','intLearningOutcome','intSkill','intGoal','intSteps','intEnrich'].forEach(id => {
+      const field=document.getElementById(id);
+      if(field) field.value='';
+    });
     renderInt(); updateDashboard(); updateCycle(); updateAlerts();
-    showToast('تم حفظ التدخل على قاعدة بيانات المدرسة.');
+    showToast('تم حفظ التدخل وربطه ببيانات المنهج المتاحة.');
   } catch (error) { showToast(error.message); }
 }
 function renderInt() {
