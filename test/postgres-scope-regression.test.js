@@ -335,3 +335,24 @@ test('supervisor is selectable only as a demo persona and the dashboard is auto-
   assert.match(html, /<option value="supervisor">المشرف التربوي التجريبي<\/option>/);
   assert.match(app, /if \(currentRole === 'supervisor'\) show\('supervisorView'\)/);
 });
+
+
+test('supervisor dashboard is read-only except for sending recommendations', () => {
+  const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const dashboard = app.slice(app.indexOf('async function renderSupervisorDashboard()'), app.indexOf('async function createSupervisorRecommendation()'));
+  assert.match(app, /supervisor:\s*\['supervisorView','guide','privacy','about'\]/);
+  assert.ok(app.includes("await api('/api/supervisor/schools')"));
+  assert.ok(app.includes("await api('/api/supervisor/recommendations')"));
+  assert.doesNotMatch(dashboard, /method\s*:\s*['"](?:POST|PUT|PATCH|DELETE)['"]/);
+  assert.ok(app.includes("await api('/api/supervisor/recommendations', {"));
+  assert.match(html, /<section id="supervisorView"/);
+  assert.match(html, /id="supervisorRecommendationButton"/);
+});
+
+test('supervisor demo persona is selectable and dashboard opens after login', () => {
+  const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(html, /<option value="supervisor">المشرف التربوي التجريبي<\/option>/);
+  assert.match(app, /if \(currentRole === 'supervisor'\) show\('supervisorView'\)/);
+});

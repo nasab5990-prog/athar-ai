@@ -348,6 +348,23 @@
     <h1>لوحة الإشراف التربوي</h1>
     <p class="subtitle">مؤشرات مجمعة للمدارس المسندة إليك، دون عرض سجلات الطلبة الفردية.</p>
     <div id="supervisorDashboard"></div>
+    <div class="card" style="margin-top:1rem">
+      <h2>إرسال توصية للمدير</h2>
+      <label for="supervisorSchool">المدرسة المسندة</label>
+      <select id="supervisorSchool"></select>
+      <label for="supervisorArea">مجال التوصية</label>
+      <input id="supervisorArea" type="text" maxlength="100" placeholder="مثال: معالجة فجوات التعلم">
+      <label for="supervisorSubject">المادة (اختياري)</label>
+      <input id="supervisorSubject" type="text" maxlength="160" placeholder="المادة الدراسية">
+      <label for="supervisorRecommendationBody">نص التوصية</label>
+      <textarea id="supervisorRecommendationBody" rows="3" maxlength="3000" placeholder="اكتب التوصية والإجراء المقترح للمدير"></textarea>
+      <div class="cards">
+        <div><label for="supervisorPriority">الأولوية</label><select id="supervisorPriority"><option value="low">منخفضة</option><option value="medium" selected>متوسطة</option><option value="high">عالية</option></select></div>
+        <div><label for="supervisorFollowUp">تاريخ المتابعة (اختياري)</label><input id="supervisorFollowUp" type="date"></div>
+      </div>
+      <button class="btn" id="supervisorRecommendationButton" onclick="createSupervisorRecommendation()">إرسال التوصية إلى المدير</button>
+      <p class="note">يمكن للمشرف إرسال توصية فقط؛ لا يملك صلاحية تعديل سجلات المدرسة أو حساباتها.</p>
+    </div>
     <button class="btn outline" onclick="renderSupervisorDashboard()">تحديث المؤشرات</button>
   </section>
 

@@ -543,6 +543,15 @@ async function renderSupervisorDashboard() {
       impacts: sum.impacts + Number(school.impacts || 0),
       documented: sum.documented + Number(school.documented_impacts || 0)
     }), { students:0, assessments:0, interventions:0, completed:0, impacts:0, documented:0 });
+    const schoolSelect = document.getElementById('supervisorSchool');
+    if (schoolSelect) {
+      const previousSchool = schoolSelect.value;
+      schoolSelect.innerHTML = schools.map(school => `<option value="${esc(school.school_id)}">${esc(school.school_name || school.school_id)}</option>`).join('');
+      if (schools.some(school => school.school_id === previousSchool)) schoolSelect.value = previousSchool;
+      schoolSelect.disabled = schools.length === 0;
+    }
+    const recommendationButton = document.getElementById('supervisorRecommendationButton');
+    if (recommendationButton) recommendationButton.disabled = schools.length === 0;
     const statusNames = { pending:'لم تبدأ', in_progress:'قيد التنفيذ', completed:'مكتملة' };
     const cards = schools.length ? schools.map(school => `
       <article class="card">
@@ -571,6 +580,33 @@ async function renderSupervisorDashboard() {
       <p class="note">صلاحية المشرف: عرض المؤشرات والتقارير وإرسال التوصيات فقط. لا يمكن تعديل سجلات الطلبة أو التدخلات أو حسابات المدرسة.</p>`;
   } catch (error) {
     el.innerHTML = `<p class="note">تعذر تحميل لوحة الإشراف: ${esc(error.message)}</p>`;
+  }
+}
+
+async function createSupervisorRecommendation() {
+  if (currentRole !== 'supervisor') return showToast('هذه العملية متاحة للمشرف التربوي فقط.');
+  const school_id = document.getElementById('supervisorSchool')?.value || '';
+  const area = document.getElementById('supervisorArea')?.value.trim() || '';
+  const subject = document.getElementById('supervisorSubject')?.value.trim() || '';
+  const body = document.getElementById('supervisorRecommendationBody')?.value.trim() || '';
+  const priority = document.getElementById('supervisorPriority')?.value || 'medium';
+  const follow_up_date = document.getElementById('supervisorFollowUp')?.value || '';
+  if (!school_id || !area || !body) return showToast('حدد المدرسة والمجال واكتب نص التوصية.');
+  const button = document.getElementById('supervisorRecommendationButton');
+  if (button) button.disabled = true;
+  try {
+    await api('/api/supervisor/recommendations', {
+      method:'POST',
+      body:JSON.stringify({ school_id, area, subject, body, priority, follow_up_date })
+    });
+    const field = document.getElementById('supervisorRecommendationBody');
+    if (field) field.value = '';
+    showToast('تم إرسال التوصية إلى المدير.');
+    await renderSupervisorDashboard();
+  } catch (error) {
+    showToast(error.message);
+  } finally {
+    if (button) button.disabled = false;
   }
 }
 
