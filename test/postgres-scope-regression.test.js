@@ -390,3 +390,12 @@ test('print stylesheet prints only the active page on a light A4 sheet with righ
   assert.match(css, /\.section\.active\{display:block!important/);
   assert.match(css, /حقوق التصميم والتطوير/);
 });
+
+
+test('impact evidence form requires the evidence fields counted by supervisor documentation metrics', () => {
+  const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const impact = app.slice(app.indexOf('async function calcImpact()'), app.indexOf('function applyAccess()'));
+  for (const field of ['before_date','after_date','activity_mode','evidence_tool','evidence_note','sessions_planned','sessions_done']) assert.ok(impact.includes(field));
+  for (const id of ['impactBeforeDate','impactAfterDate','impactActivityMode','impactEvidenceTool','impactEvidenceNote','impactSessionsPlanned','impactSessionsDone']) assert.match(html,new RegExp('id="'+id+'"[^>]*required'));
+});
