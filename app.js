@@ -417,10 +417,10 @@ async function saveIntervention() {
   if (!skill || !goal || !steps) return showToast('أكمل المهارة والهدف وخطوات التدخل.');
   if (!curriculum.grade || !curriculum.section || !curriculum.subject) return showToast('أدخل المادة والصف والشعبة للتدخل.');
   try {
-    const payload = { student_id:studentId, student_name:student?.name || null, skill, goal, steps, enrichment, curriculum, activity_mode:'offline', activity_duration:15, status:'active', date:new Date().toISOString() };
+    const payload = { student_id:studentId, student_name:student?.name || null, skill, goal, steps, enrichment, curriculum, activity_mode:document.getElementById('intActivityMode')?.value || 'offline', activity_duration:Number(document.getElementById('intActivityDuration')?.value || 15), status:'active', date:new Date().toISOString() };
     const result = await syncRecord('intervention', payload);
     interventions.unshift({ ...result.payload, recordId:result.id });
-    ['interventionStudent','intSubject','intGrade','intSection','intSemester','intUnit','intLesson','intLearningOutcome','intSkill','intGoal','intSteps','intEnrich'].forEach(id => {
+    ['interventionStudent','intSubject','intGrade','intSection','intSemester','intUnit','intLesson','intLearningOutcome','intSkill','intGoal','intSteps','intEnrich','intActivityMode','intActivityDuration'].forEach(id => {
       const field=document.getElementById(id);
       if(field) field.value='';
     });
@@ -431,7 +431,7 @@ async function saveIntervention() {
 function renderInt() {
   const el = document.getElementById('intList');
   if (!el) return;
-  el.innerHTML = interventions.slice(0, 15).map(i => `<div class="card" style="margin-top:.6rem"><strong>${esc(displaySkillName(i.skill))}</strong><p>${esc(i.student_name || 'تدخل صفي')} • ${esc(formatDate(i.date))}</p><p>${esc(i.goal || '')}</p></div>`).join('') || '<p class="note">لا توجد تدخلات مسجلة بعد.</p>';
+  el.innerHTML = interventions.slice(0, 15).map(i => `<div class="card" style="margin-top:.6rem"><strong>${esc(displaySkillName(i.skill))}</strong><p>${esc(i.student_name || 'تدخل صفي')} • ${esc(i.curriculum?.subject || '')} • ${esc(formatDate(i.date))}</p><p>${esc(i.goal || '')}</p><p class="note">${esc([i.curriculum?.unit,i.curriculum?.lesson].filter(Boolean).join(' / ') || 'لم يحدد درس أو وحدة')} • ${esc(i.activity_mode==='shared'?'جهاز/شاشة مشتركة':i.activity_mode==='online'?'عبر الإنترنت':'دون اتصال')} • ${Number(i.activity_duration)||15} دقيقة</p></div>`).join('') || '<p class="note">لا توجد تدخلات مسجلة بعد.</p>';
   fillStudentSelects();
   fillImpactInterventions();
 }
