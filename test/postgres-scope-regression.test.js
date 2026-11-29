@@ -417,3 +417,12 @@ test('manual intervention captures curriculum context and clears the form after 
   for (const field of ['semester','unit','lesson','learning_outcome']) assert.ok(intervention.includes(field+':'));
   assert.match(intervention,/\['interventionStudent','intSubject','intGrade','intSection','intSemester','intUnit','intLesson','intLearningOutcome','intSkill','intGoal','intSteps','intEnrich'\]/);
 });
+
+test('intervention form captures practical delivery mode and duration', () => {
+  const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const intervention = app.slice(app.indexOf('async function saveIntervention()'), app.indexOf('function renderInt()'));
+  for (const id of ['intActivityMode','intActivityDuration']) assert.match(html,new RegExp('id="'+id+'"'));
+  assert.match(intervention,/activity_mode:document\.getElementById\('intActivityMode'\)/);
+  assert.match(intervention,/activity_duration:Number\(document\.getElementById\('intActivityDuration'\)/);
+});
