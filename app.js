@@ -261,6 +261,7 @@ function fillStudentSelects() {
     }
     if (id !== 'accountStudentIds' && previous && [...select.options].some(o => o.value === previous)) select.value = previous;
   }
+  fillAnalysisAssessmentSelect();
   if (currentRole === 'student' || currentRole === 'parent') {
     const progress = document.getElementById('progressStudent');
     if (progress) {
@@ -376,12 +377,40 @@ function renderAnalysis(analysis, destinationId) {
   el.innerHTML = `<div class="card"><p><span class="badge ${analysis.targetScore !== null && analysis.targetScore < 50 ? 'danger' : 'info'}">${esc(analysis.level)}</span> <strong>${esc(displaySkillName(analysis.skill))}</strong></p><p>${esc(score + trend)}</p><h4>${rootsTitle}</h4><ul>${rootsToShow.map(item => `<li>${esc(displaySkillName(item.skill))}${item.score === null ? ' — تحتاج إلى تقويم تشخيصي' : ` — متوسط الإتقان ${item.score}%`}</li>`).join('') || '<li>لا تتوفر خريطة مهارات كافية لهذه المهارة.</li>'}</ul><h4>الأدلة</h4><ul>${analysis.evidence.map(item => `<li>${esc(item)}</li>`).join('') || '<li>لا توجد بيانات تقويم مرتبطة بالمهارة بعد.</li>'}</ul><h4>التوصيات المقترحة</h4><ol>${analysis.recommendations.map(item => `<li>${esc(item)}</li>`).join('')}</ol>${analysis.nextSkills.length ? `<p><strong>المهارات اللاحقة:</strong> ${analysis.nextSkills.map(skill => esc(displaySkillName(skill))).join('، ')}</p>` : ''}<p class="note">${esc(analysis.disclaimer)}</p><button class="btn small" type="button" data-use-analysis>نقل التوصيات إلى التدخل</button></div>`;
   el.querySelector('[data-use-analysis]')?.addEventListener('click', () => useActivity(displaySkillName(analysis.skill), analysis.recommendations.join('\n')));
 }
+function fillAnalysisAssessmentSelect() {
+  const select=document.getElementById('analysisAssessment');
+  if(!select)return;
+  const previous=select.value;
+  select.innerHTML='<option value="">تحليل وفق أحدث النتائج المتاحة</option>';
+  assessments.forEach(item=>{
+    const option=document.createElement('option');
+    option.value=String(item.recordId);
+    const scope=item.student_name || (item.student_id ? students.find(s=>s.student_id===item.student_id)?.name : '') || 'تقويم صفي';
+    option.textContent=`${displaySkillName(item.skill||item.name)} — ${scope} • ${item.subject||''} • ${item.grade||''}/${item.section||''} • ${Number(item.pct)||0}%`;
+    select.appendChild(option);
+  });
+  if(previous&&[...select.options].some(option=>option.value===previous))select.value=previous;
+}
+function syncAnalysisAssessment() {
+  const id=document.getElementById('analysisAssessment')?.value||'';
+  const assessment=assessments.find(item=>String(item.recordId)===id);
+  if(!assessment)return;
+  const skill=document.getElementById('analysisSkill');
+  const student=document.getElementById('analysisStudent');
+  if(skill)skill.value=assessment.skill||assessment.name||'';
+  if(student)student.value=assessment.student_id||'';
+}
 async function analyzeErrors() {
   const skill = document.getElementById('analysisSkill')?.value.trim() || document.getElementById('assessName')?.value.trim() || 'تمثيل الكسور';
   const studentId = document.getElementById('analysisStudent')?.value || '';
   const observedErrors = document.getElementById('errorInput')?.value.trim() || '';
+  const assessmentId = document.getElementById('analysisAssessment')?.value || '';
+  const sourceAssessment = assessments.find(item=>String(item.recordId)===assessmentId);
   try {
-    const result = await api('/api/analysis', { method:'POST', body:JSON.stringify({ skill, student_id:studentId, observedErrors }) });
+    const result = await api('/api/analysis', { method:'POST', body:JSON.stringify({
+      skill, student_id:studentId, observedErrors,
+      ...(sourceAssessment ? {assessment_record_id:Number(sourceAssessment.recordId),subject:sourceAssessment.subject,grade:sourceAssessment.grade,section:sourceAssessment.section} : {})
+    }) });
     analyses.unshift({ student_id:studentId || null, skill:result.analysis.skill, result:result.analysis, date:new Date().toISOString(), recordId:result.id });
     renderAnalysis(result.analysis, 'analysisResult'); updateCycle();
     showToast('اكتمل التحليل باستخدام نتائج التقويم وخريطة المهارات.');
