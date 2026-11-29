@@ -467,7 +467,8 @@ test('interventions preserve their source analysis and validate same-school lear
   assert.match(app, /useActivity\(displaySkillName\(analysis\.skill\), analysis\.recommendations\.join\('\\n'\), analysisRecordId\)/);
   assert.match(app, /analysis_record_id:selectedAnalysisRecordId/);
   assert.match(app, /selectedAnalysisRecordId = null;\s*\n  const demoNotice/);
-  assert.match(route, /SELECT owner_id,payload FROM records WHERE id=\$1 AND school_id=\$2 AND kind='analysis'/);\n  assert.match(route, /analysisRow\.owner_id/);
+  assert.match(route, /SELECT owner_id,payload FROM records WHERE id=\$1 AND school_id=\$2 AND kind='analysis'/);
+  assert.match(route, /analysisRow\.owner_id/);
   assert.match(route, /analysisStudent!==interventionStudent/);
   assert.match(route, /analysisSkill!==interventionSkill/);
   assert.match(route, /SELECT payload FROM records WHERE id=\$1 AND school_id=\$2 AND kind='assessment'/);
