@@ -334,6 +334,10 @@
       <textarea id="intSteps" rows="3" placeholder="اكتب خطوات التدخل"></textarea>
       <label>مسار إثرائي</label>
       <textarea id="intEnrich" rows="2" placeholder="مثال: مسائل أكثر تعقيدًا"></textarea>
+      <div class="form-grid">
+        <div><label>طريقة التنفيذ</label><select id="intActivityMode"><option value="offline">دون اتصال</option><option value="shared">جهاز/شاشة مشتركة</option><option value="online">عبر الإنترنت</option></select></div>
+        <div><label>مدة النشاط</label><select id="intActivityDuration"><option value="10">10 دقائق</option><option value="15" selected>15 دقيقة</option><option value="20">20 دقيقة</option></select></div>
+      </div>
       <button class="btn" onclick="saveIntervention()">حفظ التدخل</button>
       <button class="btn outline" onclick="printWorksheet()">طباعة ورقة عمل</button>
     </div>
