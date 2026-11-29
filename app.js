@@ -787,7 +787,11 @@ function renderReports() {
     const lowCount = scores.filter(score => score < 70).length;
     return `<li><strong>${esc(skill)}</strong> — متوسط الإتقان ${average}% • نتائج دون 70%: ${lowCount} من ${scores.length}</li>`;
   }).join('');
-  el.innerHTML = `<p>الطلبة: ${students.length} • التقويمات: ${assessments.length} • التدخلات: ${interventions.length} • قياسات الأثر: ${impacts.length}</p><p>متوسط أحدث نتائج المهارات المسجلة: ${currentAssessments.length ? `${Math.round(currentAssessments.reduce((sum,a)=>sum+Number(a.pct||0),0)/currentAssessments.length)}%` : 'لا توجد بيانات'}</p><h4>ملخص المهارات</h4><ul>${skillRows || '<li>لا توجد نتائج مهارية كافية لإعداد الملخص.</li>'}</ul>`;
+  const interventionsWithAnalysis = interventions.filter(item => Number(item.analysis_record_id) > 0).length;
+  const impactsWithIntervention = impacts.filter(item => Number(item.intervention_record_id) > 0).length;
+  const interventionsWithoutAnalysis = interventions.length - interventionsWithAnalysis;
+  const impactsWithoutIntervention = impacts.length - impactsWithIntervention;
+  el.innerHTML = `<p>الطلبة: ${students.length} • التقويمات: ${assessments.length} • التدخلات: ${interventions.length} • قياسات الأثر: ${impacts.length}</p><p>متوسط أحدث نتائج المهارات المسجلة: ${currentAssessments.length ? `${Math.round(currentAssessments.reduce((sum,a)=>sum+Number(a.pct||0),0)/currentAssessments.length)}%` : 'لا توجد بيانات'}</p><h4>ملخص المهارات</h4><ul>${skillRows || '<li>لا توجد نتائج مهارية كافية لإعداد الملخص.</li>'}</ul><h4>ترابط الأدلة في دورة التعلم</h4><p>تدخلات مرتبطة بتحليل محفوظ: ${interventionsWithAnalysis} من ${interventions.length} • تدخلات دون تحليل مرتبط: ${interventionsWithoutAnalysis}</p><p>قياسات أثر مرتبطة بتدخل: ${impactsWithIntervention} من ${impacts.length} • قياسات دون تدخل مرتبط: ${impactsWithoutIntervention}</p><p class="note">تعرض هذه المؤشرات روابط السجلات المحفوظة فقط؛ ولا تعني أن التحسن ناتج عن التدخل وحده.</p>`;
 }
 async function loadSchoolUsers() {
   const el = document.getElementById('usersList');
