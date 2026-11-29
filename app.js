@@ -191,7 +191,7 @@ function show(id) {
   if (id === 'assessment') renderAssess();
   if (id === 'intervention') renderInt();
   if (id === 'studentProgress') renderStudentProgress();
-  if (id === 'principalView') renderPrincipalView();
+  if (id === 'principalView') { renderPrincipalView(); if (currentRole === 'principal') renderPrincipalRecommendations(); }
   if (id === 'roles' && currentRole === 'principal') loadSchoolUsers();
   if (id === 'reports') renderReports();
   if (id === 'supervisorView' && currentRole === 'supervisor') renderSupervisorDashboard();
@@ -630,6 +630,52 @@ function renderPrincipalView() {
     return `<div class="card" style="margin-top:.7rem"><h3>${esc(name)}</h3><p>عدد الطلبة: ${group.length} • متوسط الإتقان: ${average === null ? 'لا توجد بيانات' : `${average}%`} • نتائج دون 70%: ${gaps} • التدخلات: ${groupInterventions}</p></div>`;
   }).join('');
 }
+async function renderPrincipalRecommendations() {
+  const el = document.getElementById('principalRecommendations');
+  if (!el || currentRole !== 'principal') return;
+  el.innerHTML = '<p class="note">جارٍ تحميل التوصيات الإشرافية…</p>';
+  try {
+    const result = await api('/api/principal/recommendations');
+    const items = result.recommendations || [];
+    const statusNames = { pending:'لم تبدأ', in_progress:'قيد التنفيذ', completed:'مكتملة' };
+    el.innerHTML = items.length ? items.map(item => {
+      const id = Number(item.id);
+      return `<article class="card" style="margin-top:.7rem">
+        <h3>${esc(item.area)}${item.subject ? ' · '+esc(item.subject) : ''}</h3>
+        <p>${esc(item.body)}</p>
+        <p class="note">من: ${esc(item.supervisor_name || 'المشرف التربوي')} · الأولوية: ${esc(({low:'منخفضة',medium:'متوسطة',high:'عالية'})[item.priority] || item.priority || '—')}${item.follow_up_date ? ' · المتابعة: '+esc(item.follow_up_date) : ''}</p>
+        <label for="principalRecStatus-${id}">حالة التنفيذ</label>
+        <select id="principalRecStatus-${id}">
+          <option value="pending" ${item.status==='pending'?'selected':''}>لم تبدأ</option>
+          <option value="in_progress" ${item.status==='in_progress'?'selected':''}>قيد التنفيذ</option>
+          <option value="completed" ${item.status==='completed'?'selected':''}>مكتملة</option>
+        </select>
+        <label for="principalRecResponse-${id}">رد المدير</label>
+        <textarea id="principalRecResponse-${id}" rows="2" maxlength="2000" placeholder="اكتب الإجراء المتخذ أو الملاحظات">${esc(item.principal_response || '')}</textarea>
+        <button class="btn" onclick="updatePrincipalRecommendation(${id})">حفظ المتابعة</button>
+      </article>`;
+    }).join('') : '<p class="note">لا توجد توصيات إشرافية موجهة إلى مدرستك حتى الآن.</p>';
+  } catch (error) {
+    el.innerHTML = `<p class="note">تعذر تحميل التوصيات: ${esc(error.message)}</p>`;
+  }
+}
+
+async function updatePrincipalRecommendation(id) {
+  if (currentRole !== 'principal' || !Number.isSafeInteger(Number(id))) return showToast('هذه العملية متاحة لمدير المدرسة فقط.');
+  const status = document.getElementById(`principalRecStatus-${id}`)?.value || 'pending';
+  const principal_response = document.getElementById(`principalRecResponse-${id}`)?.value.trim() || '';
+  try {
+    await api(`/api/principal/recommendations/${Number(id)}`, {
+      method:'PUT',
+      body:JSON.stringify({ status, principal_response })
+    });
+    showToast('تم حفظ متابعة التوصية.');
+    await renderPrincipalRecommendations();
+  } catch (error) {
+    showToast(error.message);
+  }
+}
+
 function renderReports() {
   const el = document.getElementById('reportSummary');
   if (!el) return;
