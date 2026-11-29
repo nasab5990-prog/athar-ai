@@ -420,10 +420,12 @@ async function saveIntervention() {
     const payload = { student_id:studentId, student_name:student?.name || null, skill, goal, steps, enrichment, curriculum, activity_mode:document.getElementById('intActivityMode')?.value || 'offline', activity_duration:Number(document.getElementById('intActivityDuration')?.value || 15), status:'active', date:new Date().toISOString() };
     const result = await syncRecord('intervention', payload);
     interventions.unshift({ ...result.payload, recordId:result.id });
-    ['interventionStudent','intSubject','intGrade','intSection','intSemester','intUnit','intLesson','intLearningOutcome','intSkill','intGoal','intSteps','intEnrich','intActivityMode','intActivityDuration'].forEach(id => {
+    ['interventionStudent','intSubject','intGrade','intSection','intSemester','intUnit','intLesson','intLearningOutcome','intSkill','intGoal','intSteps','intEnrich'].forEach(id => {
       const field=document.getElementById(id);
       if(field) field.value='';
     });
+    document.getElementById('intActivityMode').value='offline';
+    document.getElementById('intActivityDuration').value='15';
     renderInt(); updateDashboard(); updateCycle(); updateAlerts();
     showToast('تم حفظ التدخل وربطه ببيانات المنهج المتاحة.');
   } catch (error) { showToast(error.message); }
