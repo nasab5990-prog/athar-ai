@@ -399,3 +399,10 @@ test('impact evidence form requires the evidence fields counted by supervisor do
   for (const field of ['before_date','after_date','activity_mode','evidence_tool','evidence_note','sessions_planned','sessions_done']) assert.ok(impact.includes(field));
   for (const id of ['impactBeforeDate','impactAfterDate','impactActivityMode','impactEvidenceTool','impactEvidenceNote','impactSessionsPlanned','impactSessionsDone']) assert.match(html,new RegExp('id="'+id+'"[^>]*required'));
 });
+
+
+test('assessment percentage is calculated from server-validated correct and total counts', () => {
+  const route = section("app.post('/api/records'", "app.post('/api/records/bulk'");
+  assert.match(route, /const total=Number\(clean\.total\), correct=Number\(clean\.correct\), pct=Number\(clean\.pct\)/);
+  assert.match(route, /clean\.total=total;\s*clean\.correct=correct;\s*clean\.pct=Math\.round\(correct\/total\*100\)/);
+});
