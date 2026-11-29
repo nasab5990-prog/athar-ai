@@ -336,9 +336,13 @@ async function saveAssessment() {
   const total = Number(document.getElementById('total')?.value || 0);
   const correct = Number(document.getElementById('correct')?.value || 0);
   const studentId = document.getElementById('assessmentStudent')?.value || null;
-  if (!skill || total <= 0 || correct < 0 || correct > total) return showToast('تحقق من المهارة وعدد الإجابات؛ يجب ألا تتجاوز الصحيحة الإجمالي.');
   const student = students.find(s => s.student_id === studentId);
-  const payload = { student_id:studentId, student_name:student?.name || null, skill, name:skill, total, correct, pct:Math.round(correct / total * 100), date:new Date().toISOString() };
+  const subject = document.getElementById('assessSubject')?.value.trim() || '';
+  const grade = student?.grade || document.getElementById('assessGrade')?.value.trim() || '';
+  const section = student?.section || document.getElementById('assessSection')?.value.trim() || '';
+  if (!skill || total <= 0 || correct < 0 || correct > total) return showToast('تحقق من المهارة وعدد الإجابات؛ يجب ألا تتجاوز الصحيحة الإجمالي.');
+  if (!subject || !grade || !section) return showToast('أدخل المادة والصف والشعبة قبل حفظ التقويم.');
+  const payload = { student_id:studentId, student_name:student?.name || null, skill, name:skill, subject, grade, section, assessment_scope:studentId ? 'individual' : 'class', total, correct, pct:Math.round(correct / total * 100), date:new Date().toISOString() };
   try {
     const result = await syncRecord('assessment', payload);
     assessments.unshift({ ...result.payload, recordId:result.id });
@@ -401,9 +405,16 @@ async function saveIntervention() {
   const enrichment = document.getElementById('intEnrich')?.value.trim() || '';
   const studentId = document.getElementById('interventionStudent')?.value || null;
   const student = students.find(s => s.student_id === studentId);
+  const curriculum = {
+    grade: student?.grade || document.getElementById('intGrade')?.value.trim() || '',
+    section: student?.section || document.getElementById('intSection')?.value.trim() || '',
+    subject: document.getElementById('intSubject')?.value.trim() || '',
+    semester: '', unit: '', lesson: '', learning_outcome: ''
+  };
   if (!skill || !goal || !steps) return showToast('أكمل المهارة والهدف وخطوات التدخل.');
+  if (!curriculum.grade || !curriculum.section || !curriculum.subject) return showToast('أدخل المادة والصف والشعبة للتدخل.');
   try {
-    const payload = { student_id:studentId, student_name:student?.name || null, skill, goal, steps, enrichment, status:'active', date:new Date().toISOString() };
+    const payload = { student_id:studentId, student_name:student?.name || null, skill, goal, steps, enrichment, curriculum, activity_mode:'offline', activity_duration:15, status:'active', date:new Date().toISOString() };
     const result = await syncRecord('intervention', payload);
     interventions.unshift({ ...result.payload, recordId:result.id });
     renderInt(); updateDashboard(); updateCycle(); updateAlerts();
@@ -415,6 +426,20 @@ function renderInt() {
   if (!el) return;
   el.innerHTML = interventions.slice(0, 15).map(i => `<div class="card" style="margin-top:.6rem"><strong>${esc(displaySkillName(i.skill))}</strong><p>${esc(i.student_name || 'تدخل صفي')} • ${esc(formatDate(i.date))}</p><p>${esc(i.goal || '')}</p></div>`).join('') || '<p class="note">لا توجد تدخلات مسجلة بعد.</p>';
   fillStudentSelects();
+  fillImpactInterventions();
+}
+function fillImpactInterventions() {
+  const select = document.getElementById('impactIntervention');
+  if (!select) return;
+  const previous = select.value;
+  select.innerHTML = '<option value="">اختر التدخل المرتبط بقياس الأثر</option>';
+  interventions.forEach(item => {
+    const option = document.createElement('option');
+    option.value = item.recordId;
+    option.textContent = `${displaySkillName(item.skill)} — ${item.student_name || 'تدخل صفي'}`;
+    select.appendChild(option);
+  });
+  if (previous && [...select.options].some(option => option.value === previous)) select.value = previous;
 }
 function printWorksheet() {
   const skill = document.getElementById('intSkill')?.value || '';
@@ -429,9 +454,21 @@ async function calcImpact() {
   const before = Number(document.getElementById('before')?.value);
   const after = Number(document.getElementById('after')?.value);
   const studentId = document.getElementById('impactStudent')?.value || null;
+  const interventionId = document.getElementById('impactIntervention')?.value || '';
   if (!Number.isFinite(before) || !Number.isFinite(after) || before < 0 || after < 0 || before > 100 || after > 100) return showToast('أدخل نسبتين من 0 إلى 100.');
+  if (!interventionId) return showToast('اختر التدخل الذي تقيس أثره.');
   const student = students.find(s => s.student_id === studentId);
-  const payload = { student_id:studentId, student_name:student?.name || null, before, after, difference:Number((after-before).toFixed(1)), date:new Date().toISOString() };
+  const payload = {
+    student_id:studentId, student_name:student?.name || null,
+    intervention_record_id:Number(interventionId), before, after,
+    before_date:document.getElementById('impactBeforeDate')?.value || null,
+    after_date:document.getElementById('impactAfterDate')?.value || null,
+    evidence_tool:document.getElementById('impactEvidenceTool')?.value.trim() || null,
+    evidence_note:document.getElementById('impactEvidenceNote')?.value.trim() || null,
+    sessions_planned:document.getElementById('impactSessionsPlanned')?.value || null,
+    sessions_done:document.getElementById('impactSessionsDone')?.value || null,
+    difference:Number((after-before).toFixed(1)), date:new Date().toISOString()
+  };
   try {
     const result = await syncRecord('impact', payload);
     impacts.unshift({ ...result.payload, recordId:result.id });
