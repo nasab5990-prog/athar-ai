@@ -607,7 +607,17 @@ app.post('/api/records',recordLimiter,requireAuth,requireRole('teacher','senior_
       catch(error) { return res.status(error.status||403).json({message:error.message}); }
     }
     if (kind==='intervention') {
-      const curriculum=clean.curriculum && typeof clean.curriculum==='object' ? clean.curriculum : {};
+      const rawCurriculum=clean.curriculum && typeof clean.curriculum==='object' && !Array.isArray(clean.curriculum) ? clean.curriculum : {};
+      const curriculum={
+        grade:safeText(rawCurriculum.grade,2) || null,
+        section:safeText(rawCurriculum.section,30) || null,
+        subject:safeText(rawCurriculum.subject,120) || null,
+        semester:safeText(rawCurriculum.semester,40) || null,
+        unit:safeText(rawCurriculum.unit,160) || null,
+        lesson:safeText(rawCurriculum.lesson,160) || null,
+        learning_outcome:safeText(rawCurriculum.learning_outcome,1000) || null
+      };
+      clean.curriculum=curriculum;
       if (!safeText(clean.skill,180) || !safeText(clean.goal,2000) || !safeText(clean.steps,5000)) {
         return res.status(400).json({message:'المهارة والهدف وخطوات التدخل مطلوبة.'});
       }
